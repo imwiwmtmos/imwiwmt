@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>語言魔法師的成長之旅 - NCNU BNA G4</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <!-- 載入 Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    
+    <style>
+        /* 自定義 16-bit/Pixel 風格 */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a2e; /* 深色背景 */
+            color: #e0e0e0;
+        }
+
+        .pixel-border {
+            border: 3px solid #6c5ce7; /* 邊框顏色 */
+            box-shadow: 4px 4px 0 #4a409f; /* 像素陰影 */
+            transition: all 0.1s ease-out;
+        }
+
+        .pixel-card {
+            background-color: #2c2a4a;
+            border: 2px solid #a29bfe;
+            box-shadow: 3px 3px 0 #6c5ce7;
+            border-radius: 8px;
+        }
+
+        .pixel-button {
+            background-color: #ff7675;
+            color: #1a1a2e;
+            font-weight: bold;
+            border: 3px solid #d63031;
+            box-shadow: 3px 3px 0 #a23535;
+            transition: all 0.05s;
+        }
+
+        .pixel-button:hover:not(:disabled) {
+            background-color: #ff4757;
+            box-shadow: 4px 4px 0 #a23535;
+            transform: translate(-1px, -1px);
+        }
+        
+        .pixel-button:disabled {
+            background-color: #535c68;
+            border-color: #333333;
+            box-shadow: 2px 2px 0 #333333;
+            cursor: not-allowed;
+            color: #a0a0a0;
+        }
+
+        /* 進度條的圓點樣式 */
+        .step-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #535c68;
+            transition: background-color 0.3s, transform 0.3s;
+        }
+        .step-dot.completed {
+            background-color: #00b894; /* 綠色完成 */
+        }
+        .step-dot.active {
+            background-color: #a29bfe; /* 高亮目前 */
+            transform: scale(1.2);
+        }
+
+        /* 內容區塊動畫 */
+        .story-section {
+            animation: fadeIn 0.8s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 錨點鎖定：確保每次切換章節都會將畫面滾動到頂部 */
+        .scroll-container {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <!-- 頁首：Branding & Progress Bar -->
+    <header id="app-header" class="fixed top-0 left-0 right-0 z-20 w-full p-4 bg-gray-900/90 backdrop-blur-sm border-b-2 border-purple-600/50">
+        <div class="max-w-4xl mx-auto flex justify-between items-center h-full">
+            <h1 class="text-lg font-extrabold text-purple-400 tracking-wider">NCNU BNA G4</h1>
+            <div id="progress-bar" class="flex items-center space-x-3 transition-opacity duration-300">
+                <!-- 進度圓點將由 JS 渲染 -->
+            </div>
+            <div id="auth-status" class="text-xs text-gray-500">
+                <!-- Auth Status -->
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區域 -->
+    <main id="story-container" class="scroll-container w-full flex-grow pt-20 pb-32 flex justify-center items-start">
+        <div id="content-display" class="w-full max-w-4xl px-4">
+            <!-- 各章節內容將在此處動態載入 -->
+        </div>
+    </main>
+
+    <!-- 頁尾：固定導航（上一章 / 下一章） -->
+    <footer id="app-footer" class="fixed bottom-0 left-0 right-0 z-20 w-full p-4 bg-gray-900/90 backdrop-blur-sm border-t-2 border-purple-600/50">
+        <div class="max-w-4xl mx-auto flex justify-between items-center h-full">
+            <button id="btn-back" class="pixel-button px-4 py-2 text-sm" onclick="changeStep(-1)">
+                <i class="fas fa-arrow-left mr-2"></i> 上一章
+            </button>
+            <button id="btn-restart" class="pixel-button px-4 py-2 text-sm hidden" onclick="restartJourney()">
+                <i class="fas fa-redo-alt mr-2"></i> 重新選角色
+            </button>
+            <button id="btn-next" class="pixel-button px-4 py-2 text-sm" disabled onclick="changeStep(1)">
+                下一章 <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Modal for Quick Summary -->
+    <div id="summary-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-75" onclick="this.classList.add('hidden')">
+        <div class="pixel-card p-8 max-w-lg w-11/12 transform transition-all" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-bold text-yellow-400 mb-4">總結語</h3>
+            <p class="text-lg text-white">「成長不是抽象的渴望，是將產業需求、公司戰略、職缺條件，三者交織成一張可執行的能力養成藍圖。」</p>
+            <button class="pixel-button mt-6 px-4 py-2 float-right" onclick="document.getElementById('summary-modal').classList.add('hidden')">
+                <i class="fas fa-times mr-2"></i> 關閉
+            </button>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 設定 Firebase Debug 日誌
+        setLogLevel('Debug');
+
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        let app;
+        let db;
+        let auth;
+        let userId = null;
+        let authReady = false;
+
+        // Make Firebase accessible globally
+        window.db = db;
+        window.auth = auth;
+        window.userId = userId;
+
+        /**
+         * 1. Initialize Firebase and authenticate
+         */
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                console.error("Firebase configuration not found.");
+                // Fallback: Set authReady to true even if auth fails, to allow app to run without persistence
+                authReady = true;
+                window.authReady = authReady;
+                initApp();
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                window.db = db;
+                window.auth = auth;
+
+                // Handle authentication
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        window.userId = userId;
+                        authReady = true;
+                        window.authReady = authReady;
+                        console.log("Firebase Auth Ready. User ID:", userId);
+                        document.getElementById('auth-status').innerText = `User ID: ${userId.substring(0, 8)}...`;
+                        initApp(); // Initialize app logic after successful authentication
+                    } else {
+                        console.log("No user signed in.");
+                        authReady = true;
+                        window.authReady = authReady;
+                        initApp(); // Fallback: Initialize app logic even without a user
+                    }
+                });
+
+            } catch (error) {
+                console.error("Firebase initialization or sign-in failed:", error);
+                // Fallback to local storage or just run the app without persistence
+                authReady = true;
+                window.authReady = authReady;
+                initApp();
+            }
+        }
+
+        // Global state and functions (made accessible to the main script)
+        window.state = {
+            currentStep: 0,
+            selectedRole: null,
+            unlockConditions: {}, // Key: step index, Value: boolean
+            journeyData: null,
+        };
+        
+        window.saveState = async function(updates) {
+            Object.assign(window.state, updates);
+            // Only attempt to save if Firebase is ready
+            if (window.authReady && window.userId && window.db) {
+                const docRef = doc(window.db, `artifacts/${appId}/users/${window.userId}/journey`, 'journeyData');
+                try {
+                    // Use setDoc with merge to update existing fields or create the document if it doesn't exist
+                    await setDoc(docRef, {
+                        roleId: window.state.selectedRole ? window.state.selectedRole.roleId : null,
+                        currentStep: window.state.currentStep,
+                        unlockConditions: window.state.unlockConditions,
+                        updatedAt: new Date(),
+                    }, { merge: true });
+                    console.log("State saved to Firestore.");
+                } catch (e) {
+                    console.error("Error saving state to Firestore:", e);
+                }
+            } else {
+                console.log("Saving to state but Firestore is not ready.");
+            }
+        };
+
+        window.loadState = function() {
+            if (window.authReady && window.userId && window.db) {
+                const docRef = doc(window.db, `artifacts/${appId}/users/${window.userId}/journey`, 'journeyData');
+                
+                // Use onSnapshot to listen for real-time changes
+                onSnapshot(docRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        window.state.currentStep = data.currentStep || 0;
+                        window.state.unlockConditions = data.unlockConditions || {};
+                        window.state.selectedRole = data.roleId ? window.GAME_DATA.roles.find(r => r.roleId === data.roleId) : null;
+                        
+                        console.log("State loaded from Firestore:", data);
+                        renderCurrentStep(); // Re-render when data changes
+                    } else if (!window.state.selectedRole) {
+                        // If no data exists and no role is selected, ensure we start at the beginning
+                        window.state.currentStep = 0;
+                        renderCurrentStep();
+                    }
+                }, (error) => {
+                    console.error("Error fetching state from Firestore:", error);
+                    // Fallback to starting fresh if loading fails
+                    if (!window.state.selectedRole) {
+                         window.state.currentStep = 0;
+                         renderCurrentStep();
+                    }
+                });
+            } else {
+                console.log("Firestore not ready. Starting from step 0.");
+                renderCurrentStep(); // Start rendering even without persistence
+            }
+        };
+
+        // Start Firebase initialization
+        initFirebase();
+        
+        // This function will be called once auth is ready
+        function initApp() {
+            if (!window.authReady) return; // Guard clause
+            window.loadState();
+        }
+    </script>
+    <script>
+        // --- GAME DATA (Mock Content) ---
+        window.GAME_DATA = {
+            industry: {
+                title: "數位內容與在地化服務產業",
+                summary: "台灣數位內容產業正處於快速成長階段，特別在跨國內容在地化、AI輔助翻譯與編輯、以及垂直知識社群的營運上。市場對「懂內容又懂技術」的複合型人才需求高漲。這是一個充滿變動、但潛力巨大的世界。",
+                valueChainNodes: {
+                    upstream: "內容產製 / IP版權持有",
+                    midstream: "平台營運 / 編輯 / 經紀服務",
+                    downstream: "社群經營 / 廣告行銷 / 數據應用",
+                },
+                profitPools: [
+                    "訂閱制服務：穩定現金流，如知識付費、串流平台。",
+                    "品牌內容行銷：高單價的客製化內容合作。",
+                    "技術服務整合：AI工具、CMS、在地化解決方案。",
+                ],
+                risks: [
+                    "內容快速過時：需不斷迭代知識與內容形式。",
+                    "用戶注意力分散：內容競爭激烈，需精準定位。",
+                ]
+            },
+            companyTypes: [
+                {
+                    id: 'platform',
+                    name: "內容平台/彙整商",
+                    strategyOneLiner: "專注於高效內容生產與廣泛分發，以量與速度取勝。",
+                    bmc3Points: ["訂閱收入與廣告變現", "技術驅動的推薦系統", "跨區域的內容標準化流程"],
+                    talentTraits3: ["快速學習與適應性", "技術敏感度（CMS/SEO）", "高壓下內容校對能力"],
+                },
+                {
+                    id: 'niche_brand',
+                    name: "利基品牌內容部門",
+                    strategyOneLiner: "透過深度內容建立品牌權威與信任，追求內容品質而非數量。",
+                    bmc3Points: ["高單價產品/服務銷售支持", "高質量內容建立品牌忠誠", "與目標客群的深度連結"],
+                    talentTraits3: ["產業深度知識與人脈", "強大敘事與文案能力", "精準的專案管理能力"],
+                },
+                {
+                    id: 'agency',
+                    name: "在地化/翻譯公司",
+                    strategyOneLiner: "提供高精度的語言服務，專注於跨文化溝通的品質與效率。",
+                    bmc3Points: ["項目制服務收費（高精度/高難度）", "專業譯者網絡管理", "CAT工具整合與效率優化"],
+                    talentTraits3: ["極致的語言準確度與風格適應性", "流程標準化與執行力", "跨文化溝通理解與專業倫理"],
+                },
+            ],
+            roles: [
+                {
+                    roleId: 'role_detail',
+                    icon: 'fas fa-feather-alt',
+                    roleName: '雙語細節魔法師',
+                    tagline: '目標：跨文化在地化編輯',
+                    strengths: ['語言精準度高', '細節控，能發現隱藏錯誤', '極度專注'],
+                    weaknesses: ['缺乏產業宏觀視野', '不擅長銷售與議價'],
+                },
+                {
+                    roleId: 'role_analysis',
+                    icon: 'fas fa-brain',
+                    roleName: '分析咒語術士',
+                    tagline: '目標：產業策略研究助理',
+                    strengths: ['邏輯嚴謹，善於建立框架', '數據敏感，能從數字中提取洞察', '快速學習能力'],
+                    weaknesses: ['內容產出速度慢', '溝通略顯生硬'],
+                },
+                {
+                    roleId: 'role_narrative',
+                    icon: 'fas fa-scroll',
+                    roleName: '敘事召喚師',
+                    tagline: '目標：品牌內容企劃',
+                    strengths: ['說故事能力強，善於情感連結', '視覺敏感度高，懂設計', '具備社群操作經驗'],
+                    weaknesses: ['容易沈浸在創意中，忽略數據', '對執行流程標準化較不耐煩'],
+                },
+                {
+                    roleId: 'role_process',
+                    icon: 'fas fa-cogs',
+                    roleName: '流程鍊金師',
+                    tagline: '目標：內容營運流程管理師',
+                    strengths: ['流程優化與標準化', '跨部門溝通協調力強', '系統化思考'],
+                    weaknesses: ['內容創意較弱', '傾向保守穩健，不愛承擔高風險'],
+                },
+            ],
+            // Role-specific JD and Plan (using Role 1 as base example)
+            roleDataMapping: {
+                // Default data for demonstration
+                'default': {
+                    jdResponsibilities: ['執行內容校對與潤飾。', '協助專案文件的歸檔與追蹤。', '基礎術語表維護。'],
+                    jdRequirements: ['TOEIC 750+或同等英文能力。', '熟悉Office軟體操作。', '細心與責任感。'],
+                    ksa: {
+                        Knowledge: ['基礎雙語寫作規範', '目標市場文化差異(基礎)', '內容管理系統(CMS)基礎'],
+                        Skills: ['基礎校對與潤飾', '文案撰寫(入門)', '文件整理與排版'],
+                        Abilities: ['細節專注力', '基礎抗壓性', '團隊合作能力'],
+                    },
+                    gapTable: [
+                        { req: 'TOEIC 900+ (需求)', current: '800', gap: '語感與深度詞彙', method: '訂閱外媒/語言交換/多益衝刺班' },
+                        { req: '熟悉CMS實戰', current: '略懂(學校經驗)', gap: '實戰經驗與問題解決', method: '參與開源專案/自建部落格並使用CMS' },
+                        { req: '產業基礎了解', current: '無', gap: '知識框架', method: '閱讀產業報告/訪談專家/專業課程' },
+                    ],
+                    roadmap: {
+                        y1: ['完成個人化內容作品集 (5-8篇)。', '取得TOEIC 950+。', '熟悉兩款CMS操作並完成小型專案。'],
+                        y2: ['成功接案 2-3 個，累積在地化實戰經驗。', '訪談 5 位產業專家，建立人脈與知識網絡。', '嘗試投遞實習，鎖定利基品牌內容部門。'],
+                        y3: ['正式投遞目標公司職缺並取得錄取。', '擔任組內小型專案負責人，累積專案管理經驗。', '專精於某個垂直領域的內容編輯。'],
+                    }
+                }
+            }
+        };
+
+        // --- Core Application Logic ---
+
+        const STEPS = [
+            { id: 'landing', title: '封面', isMajor: true },
+            { id: 'chooseRole', title: '選擇角色', isMajor: true },
+            { id: 'prologue', title: '結局先行', isMajor: true },
+            { id: 'chapter1', title: '起點/動機', isMajor: true },
+            { id: 'chapter2', title: '產業分析', isMajor: true },
+            { id: 'chapter3', title: '公司分岔點', isMajor: true },
+            { id: 'chapter4', title: '職缺真相', isMajor: true },
+            { id: 'chapter5', title: '能力缺口與計畫', isMajor: true },
+            { id: 'epilogue', title: '回到讀者', isMajor: true }
+        ];
+
+        const contentDisplay = document.getElementById('content-display');
+        const progressBar = document.getElementById('progress-bar');
+        const btnNext = document.getElementById('btn-next');
+        const btnBack = document.getElementById('btn-back');
+        const btnRestart = document.getElementById('btn-restart');
+        
+        let selectedCompanyType = null; // Stored locally for chapter 4 linking
+
+        /**
+         * 渲染進度條 (●○○○)
+         */
+        function renderProgressBar() {
+            progressBar.innerHTML = '';
+            STEPS.forEach((step, index) => {
+                const dot = document.createElement('div');
+                dot.className = 'step-dot';
+                
+                if (index < state.currentStep) {
+                    dot.classList.add('completed');
+                } else if (index === state.currentStep) {
+                    dot.classList.add('active');
+                }
+                
+                // Hide progress bar on Landing/Choose Role
+                if (state.currentStep <= 1) {
+                    progressBar.classList.add('opacity-0');
+                    btnRestart.classList.add('hidden');
+                } else {
+                    progressBar.classList.remove('opacity-0');
+                    btnRestart.classList.remove('hidden');
+                }
+
+                progressBar.appendChild(dot);
+            });
+        }
+
+        /**
+         * 檢查並啟用/禁用下一章按鈕
+         * @param {boolean} isLocked - 是否鎖定下一章
+         * @param {string} text - 按鈕文字
+         */
+        function updateNextButton(isLocked = true, text = '下一章') {
+            btnNext.disabled = isLocked;
+            btnNext.innerHTML = `${text} <i class="fas fa-arrow-right ml-2"></i>`;
+        }
+
+        /**
+         * 檢查本章是否已完成解鎖互動
+         */
+        function checkUnlock() {
+            const stepId = STEPS[state.currentStep].id;
+            const isUnlocked = state.unlockConditions[stepId] === true;
+            updateNextButton(!isUnlocked, isUnlocked ? '下一章' : '完成互動解鎖');
+            
+            // Back button logic
+            btnBack.disabled = state.currentStep === 0;
+            if (state.currentStep >= STEPS.length - 1) {
+                 btnNext.classList.add('hidden');
+            } else {
+                 btnNext.classList.remove('hidden');
+            }
+        }
+        
+        /**
+         * 紀錄互動完成，並儲存狀態
+         */
+        function completeInteraction(stepId, metadata = {}) {
+            if (state.unlockConditions[stepId] !== true) {
+                const newConditions = { ...state.unlockConditions, [stepId]: true };
+                saveState({ unlockConditions: newConditions, ...metadata });
+                // Re-check button status immediately
+                setTimeout(checkUnlock, 0); 
+            }
+        }
+        
+        /**
+         * 切換章節
+         * @param {number} delta - 1 for next, -1 for back
+         */
+        function changeStep(delta) {
+            let nextStep = state.currentStep + delta;
+
+            if (delta > 0) {
+                // Prevent skipping unlocked chapters
+                const currentStepId = STEPS[state.currentStep].id;
+                if (!state.unlockConditions[currentStepId] && state.currentStep > 1 && state.currentStep < STEPS.length - 1) {
+                    console.warn("Chapter not unlocked.");
+                    return; 
+                }
+            }
+            
+            // Boundary checks
+            nextStep = Math.max(0, Math.min(STEPS.length - 1, nextStep));
+            
+            // Navigation rule: Cannot go back past Choose Role (step 1) if a role is selected
+            if (delta < 0 && nextStep < 1 && state.selectedRole) {
+                // Instead of moving to step 0, stay at step 1 and show the restart button
+                // But the user requested '重新選角色' back to home. Let's allow step 0 but keep state locked.
+            }
+            
+            // Save and render
+            saveState({ currentStep: nextStep });
+            renderCurrentStep();
+            
+            // Scroll to top
+            document.getElementById('story-container').scrollTo(0, 0);
+        }
+        
+        window.changeStep = changeStep;
+        
+        /**
+         * 重新開始旅程 (回到 Landing)
+         */
+        window.restartJourney = function() {
+            if (window.confirm("確定要重新開始旅程並選擇新角色嗎？您的進度將會重置。")) {
+                saveState({
+                    currentStep: 0,
+                    selectedRole: null,
+                    unlockConditions: {}
+                });
+                renderCurrentStep();
+            }
+        }
+        
+        // --- Rendering Functions for Each Step ---
+
+        function renderHeader() {
+            // Already rendered in the header tag, just ensure the app title is set
+            document.title = STEPS[state.currentStep].title + ' | 成長之旅';
+        }
+
+        function renderLanding() {
+            contentDisplay.innerHTML = `
+                <div class="min-h-[70vh] flex flex-col justify-center items-center text-center story-section p-8">
+                    <img src="https://placehold.co/100x100/A29BFE/1A1A2E?text=G4" alt="" class="w-24 h-24 mb-6 pixel-border p-2">
+                    <h1 class="text-5xl md:text-7xl font-extrabold text-white mb-4 tracking-tight">
+                        語言魔法師的<br><span class="text-yellow-400">成長之旅</span>
+                    </h1>
+                    <p class="text-xl md:text-2xl text-purple-300 mb-8 max-w-lg">
+                        —— 成為<span class="font-bold">雙語編輯</span>的道路（已完成回推版）
+                    </p>
+                    <p class="text-sm text-gray-400 italic mb-10 max-w-md">
+                        這不是幻想故事，是用<span class="font-bold">產業→公司→職缺</span>的分析回推出來的一條路。
+                    </p>
+                    
+                    <button id="cta-start" class="pixel-button px-8 py-3 text-lg mb-4" onclick="changeStep(1)">
+                        <i class="fas fa-play-circle mr-2"></i> 開始閱讀旅程
+                    </button>
+                    <button id="cta-summary" class="text-sm text-gray-400 hover:text-white transition duration-200" onclick="document.getElementById('summary-modal').classList.remove('hidden')">
+                        我只想先看一句話（1句總結）
+                    </button>
+                </div>
+            `;
+            updateNextButton(true, '點擊開始閱讀旅程');
+            btnBack.classList.add('hidden');
+        }
+
+        function renderChooseRole() {
+            btnBack.classList.add('hidden');
+            const roleCards = GAME_DATA.roles.map(role => `
+                <div class="role-card pixel-card p-6 cursor-pointer hover:scale-[1.03] transform transition-transform duration-150" onclick="selectRole('${role.roleId}')">
+                    <div class="flex items-center mb-4">
+                        <i class="${role.icon} text-4xl text-yellow-400 mr-4"></i>
+                        <h3 class="text-2xl font-bold text-white">${role.roleName}</h3>
+                    </div>
+                    <p class="text-purple-300 italic mb-3">${role.tagline}</p>
+                    <div class="text-sm space-y-2">
+                        <div>
+                            <p class="font-semibold text-green-400 mb-1">【起始特質】</p>
+                            <ul class="list-none pl-0 space-y-1">
+                                ${role.strengths.map(s => `<li class="flex items-center text-green-200"><i class="fas fa-check-circle text-xs mr-2"></i> ${s}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="pt-2">
+                            <p class="font-semibold text-red-400 mb-1">【起始弱點】</p>
+                            <ul class="list-none pl-0 space-y-1">
+                                ${role.weaknesses.map(w => `<li class="flex items-center text-red-200"><i class="fas fa-times-circle text-xs mr-2"></i> ${w}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                    <button id="btn-select-${role.roleId}" class="pixel-button mt-6 w-full py-2 text-sm select-btn" disabled>
+                        以這個角色開始
+                    </button>
+                </div>
+            `).join('');
+
+            contentDisplay.innerHTML = `
+                <div class="story-section min-h-[70vh] p-8">
+                    <h2 class="text-4xl font-extrabold text-white mb-2">選擇你的角色</h2>
+                    <p class="text-purple-300 mb-8">你選的不是職業，是主角的<span class="font-bold">起點天賦</span>。</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        ${roleCards}
+                    </div>
+
+                    <div id="selection-message" class="mt-8 p-4 text-center text-lg pixel-card bg-yellow-900/50 border-yellow-500/50">
+                        <i class="fas fa-hand-pointer mr-2"></i> 請點擊任一角色卡片開始旅程。
+                    </div>
+                </div>
+            `;
+            updateNextButton(true, '請選擇角色');
+        }
+
+        window.selectRole = function(roleId) {
+            const role = GAME_DATA.roles.find(r => r.roleId === roleId);
+            if (!role) return;
+
+            // Update UI for selection
+            document.querySelectorAll('.role-card').forEach(card => card.classList.remove('bg-green-700/50', 'border-green-400'));
+            document.querySelector(`.role-card[onclick*="${roleId}"]`).classList.add('bg-green-700/50', 'border-green-400');
+            document.getElementById('selection-message').innerHTML = `<i class="fas fa-user-check mr-2"></i> 你選擇了 <span class="font-bold text-green-400">${role.roleName}</span>，讓我們進入故事！`;
+            
+            // Lock in state
+            completeInteraction('chooseRole', { selectedRole: role });
+            updateNextButton(false, '前往 結局先行');
+            
+            // Change button text
+            document.querySelectorAll('.select-btn').forEach(btn => btn.innerText = '選擇其他角色');
+            document.getElementById(`btn-select-${roleId}`).innerText = '以這個角色開始';
+        }
+
+        function renderPrologue() {
+            const role = state.selectedRole || GAME_DATA.roles[0];
+            btnBack.classList.remove('hidden');
+            
+            contentDisplay.innerHTML = `
+                <div class="story-section min-h-[70vh] flex flex-col justify-center items-center text-center p-8">
+                    <p class="text-xl text-yellow-400 mb-6 font-mono">=== 故事開始：結局先行 ===</p>
+                    <h2 class="text-5xl font-extrabold text-white mb-8 max-w-4xl">
+                        結局是：他成為了<span class="text-green-400">${role.tagline.replace('目標：', '')}</span>。
+                    </h2>
+                    
+                    <div class="text-lg text-gray-300 space-y-4 mb-10 max-w-xl">
+                        <p>這不是一個關於「如何成功」的雞湯故事。</p>
+                        <p>我們只講一個已經發生的事實：你，成功了。</p>
+                        <p>但我們要回到故事的第一天，逆向推導這條「已完成」的路徑。</p>
+                    </div>
+                    
+                    <div class="pixel-card p-6 bg-purple-900/50 border-purple-500 max-w-sm mb-12">
+                        <p class="text-xl font-bold text-purple-200">我們回到起點，看看你一路上做了哪些「必然」的選擇。</p>
+                    </div>
+                    
+                    <button class="pixel-button px-8 py-3 text-lg" onclick="changeStep(1)">
+                        回到故事的第一天 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            `;
+            completeInteraction('prologue');
+        }
+
+        function renderChapter1() {
+            const role = state.selectedRole || GAME_DATA.roles[0];
+            const stepId = STEPS[state.currentStep].id;
+            
+            const isUnlocked = state.unlockConditions[stepId];
+            
+            contentDisplay.innerHTML = `
+                <div class="story-section p-8">
+                    <h2 class="text-3xl font-extrabold text-white mb-6"><span class="text-purple-400">Chapter 1：</span>起點/動機（我是誰）</h2>
+                    <div class="text-lg text-gray-300 space-y-6 mb-8 pixel-card p-6 bg-gray-800/70">
+                        <p>故事的起點，主角 <span class="text-green-400 font-bold">「${role.roleName}」</span> 雖然擁有著 <span class="text-green-400">${role.strengths.join('、')}</span> 的天賦，但內心卻充滿了不確定。</p>
+                        <p>他看著遠方的 <span class="font-bold">${role.tagline.replace('目標：', '')}</span> 目標，知道僅靠現在的能力還不夠。他面臨著一個巨大而模糊的缺口。</p>
+                        <p class="text-yellow-400 font-mono italic">「我想變強，但不知道從何著手，也不知道『強』的定義是什麼。」</p>
+                    </div>
+
+                    <!-- 角色起始能力卡 -->
+                    <div class="pixel-card p-6 mb-8 border-yellow-500 bg-yellow-900/30">
+                        <h3 class="text-xl font-bold text-yellow-400 mb-3">【主角起始狀態】</h3>
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div><p class="font-semibold text-green-400">天賦 (Strengths)</p> ${role.strengths.map(s => `<p class="text-green-200">- ${s}</p>`).join('')}</div>
+                            <div><p class="font-semibold text-red-400">困惑 (Weaknesses)</p> ${role.weaknesses.map(w => `<p class="text-red-200">- ${w}</p>`).join('')}</div>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-2xl font-bold text-white mt-10 mb-4">解鎖互動：你覺得他最大的缺口是？</h3>
+                    <div id="unlock-q1" class="space-y-3">
+                        <label class="block p-4 pixel-card cursor-pointer bg-gray-700/50 hover:bg-gray-600/70 transition duration-150">
+                            <input type="radio" name="gap_q" value="language" class="mr-2" onchange="handleQ1(this.value, '${stepId}')">
+                            <span class="text-lg">A. 語言精準度與行業術語掌握</span>
+                        </label>
+                        <label class="block p-4 pixel-card cursor-pointer bg-gray-700/50 hover:bg-gray-600/70 transition duration-150">
+                            <input type="radio" name="gap_q" value="industry" class="mr-2" onchange="handleQ1(this.value, '${stepId}')">
+                            <span class="text-lg">B. 缺乏產業宏觀視野與商業理解</span>
+                        </label>
+                        <label class="block p-4 pixel-card cursor-pointer bg-gray-700/50 hover:bg-gray-600/70 transition duration-150">
+                            <input type="radio" name="gap_q" value="portfolio" class="mr-2" onchange="handleQ1(this.value, '${stepId}')">
+                            <span class="text-lg">C. 尚未累積足夠說服力的作品集</span>
+                        </label>
+                    </div>
+                    
+                    <div id="q1-feedback" class="mt-6 p-4 text-center text-sm ${isUnlocked ? 'pixel-card bg-green-900/50 border-green-500' : 'hidden'}">
+                        ${isUnlocked ? '【本章結論】主角意識到：無論是哪一條路，都需要先看清外面的世界。' : '請選擇一個選項。'}
+                    </div>
+
+                    <div class="mt-12 text-center">
+                        <p class="text-xl font-bold text-purple-300">【本章關鍵句】</p>
+                        <p class="text-2xl font-extrabold text-white italic">「我是誰？我是一個正在尋找世界地圖的旅人。」</p>
+                    </div>
+                </div>
+            `;
+            checkUnlock();
+        }
+
+        window.handleQ1 = function(value, stepId) {
+            let feedback = '';
+            if (value === 'industry') {
+                feedback = '答對了！缺乏宏觀視野是天賦型人才最常遇到的瓶頸。只有了解世界，才能精準定位自己。';
+            } else {
+                feedback = '這也是一個缺口！但我們的主角意識到，所有的能力缺口都必須先從「世界」的需求開始定義。';
+            }
+            document.getElementById('q1-feedback').innerHTML = `<p class="font-bold">${feedback}</p>`;
+            document.getElementById('q1-feedback').classList.remove('hidden');
+            completeInteraction(stepId);
+        }
+
+        function renderChapter2() {
+            const stepId = STEPS[state.currentStep].id;
+            const isUnlocked = state.unlockConditions[stepId];
+            const industry = GAME_DATA.industry;
+
+            contentDisplay.innerHTML = `
+                <div class="story-section p-8">
+                    <h2 class="text-3xl font-extrabold text-white mb-6"><span class="text-purple-400">Chapter 2：</span>產業（世界觀）</h2>
+                    <div class="text-lg text-gray-300 space-y-6 mb-8 pixel-card p-6 bg-gray-800/70">
+                        <p class="text-yellow-400 font-mono italic">「世界觀一句：語言不是語言，它活在一個產業裡。」</p>
+                        <p>${industry.summary}</p>
+                    </div>
+
+                    <h3 class="text-2xl font-bold text-white mb-4">產業價值鏈（The Value Chain）</h3>
+                    <div class="flex flex-col md:flex-row justify-between text-center mb-8 gap-4">
+                        <div class="flex-1 p-4 pixel-card bg-purple-700/50">
+                            <p class="font-bold text-lg text-purple-200">上游</p>
+                            <p class="text-sm">${industry.valueChainNodes.upstream}</p>
+                        </div>
+                        <i class="fas fa-arrow-right text-2xl hidden md:block mt-6 text-purple-400"></i>
+                        <div class="flex-1 p-4 pixel-card bg-purple-700/50">
+                            <p class="font-bold text-lg text-purple-200">中游 <span class="text-yellow-400">(主角目標區)</span></p>
+                            <p class="text-sm">${industry.valueChainNodes.midstream}</p>
+                        </div>
+                        <i class="fas fa-arrow-right text-2xl hidden md:block mt-6 text-purple-400"></i>
+                        <div class="flex-1 p-4 pixel-card bg-purple-700/50">
+                            <p class="font-bold text-lg text-purple-200">下游</p>
+                            <p class="text-sm">${industry.valueChainNodes.downstream}</p>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-2xl font-bold text-white mt-8 mb-4">利潤集中點 / 痛點 (Profit Pools & Pain Points)</h3>
+                    <ul class="list-disc pl-5 space-y-2 text-gray-300 mb-8">
+                        ${industry.profitPools.map(p => `<li><span class="font-semibold text-green-400">【利潤】</span> ${p}</li>`).join('')}
+                        ${industry.risks.map(r => `<li><span class="font-semibold text-red-400">【風險】</span> ${r}</li>`).join('')}
+                    </ul>
+
+                    <div class="pixel-card p-6 bg-green-900/50 border-green-500/50 mt-10">
+                        <p class="text-xl font-bold text-green-400 mb-3">【本章結論】</p>
+                        <p class="text-lg text-green-200">這個產業值得走嗎？主角的回答是：「是的。只要能掌握中游的內容編輯與在地化服務，就能分享到<span class="font-bold">訂閱與品牌行銷</span>兩大紅利。」</p>
+                    </div>
+                    
+                    <h3 class="text-2xl font-bold text-white mt-10 mb-4">解鎖互動：我理解產業價值鏈在哪裡</h3>
+                    <div id="unlock-q2" class="space-y-3">
+                        <label class="block p-4 pixel-card cursor-pointer bg-gray-700/50 hover:bg-gray-600/70 transition duration-150">
+                            <input type="checkbox" id="checkbox-c2" class="mr-2" onchange="handleQ2(this.checked, '${stepId}')">
+                            <span class="text-lg">我確認理解「中游」是主角發力與利潤匯集的核心。</span>
+                        </label>
+                    </div>
+                </div>
+            `;
+            checkUnlock();
+        }
+
+        window.handleQ2 = function(isChecked, stepId) {
+            if (isChecked) {
+                completeInteraction(stepId);
+            } else {
+                updateNextButton(true, '完成互動解鎖');
+            }
+        }
+
+        function renderChapter3() {
+            const stepId = STEPS[state.currentStep].id;
+            const isUnlocked = state.unlockConditions[stepId];
+            
+            const cards = GAME_DATA.companyTypes.map(type => {
+                const isSelected = selectedCompanyType === type.id;
+                return `
+                    <div id="company-${type.id}" class="pixel-card p-6 cursor-pointer transform transition-all duration-150 ${isSelected ? 'bg-green-700/50 border-green-400' : 'bg-gray-700/50 hover:bg-gray-600/70'}" onclick="handleQ3('${type.id}', '${stepId}')">
+                        <h3 class="text-xl font-bold text-white mb-2">${type.name}</h3>
+                        <p class="text-purple-300 italic mb-4">策略：${type.strategyOneLiner}</p>
+                        <div class="text-sm space-y-2">
+                            <div><p class="font-semibold text-yellow-400">【商業模式 (3點)】</p>${type.bmc3Points.map(p => `<p>- ${p}</p>`).join('')}</div>
+                            <div class="pt-2"><p class="font-semibold text-green-400">【需要的人才特徵 (3點)】</p>${type.talentTraits3.map(t => `<p>- ${t}</p>`).join('')}</div>
+                        </div>
+                        <div class="mt-4 text-xs font-bold text-center ${isSelected ? 'text-green-400' : 'text-gray-500'}">
+                            ${isSelected ? '<i class="fas fa-check-circle mr-1"></i> 已選定此分岔點' : '點擊選定'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            contentDisplay.innerHTML = `
+                <div class="story-section p-8">
+                    <h2 class="text-3xl font-extrabold text-white mb-6"><span class="text-purple-400">Chapter 3：</span>公司（分岔點）</h2>
+                    <div class="text-lg text-gray-300 space-y-4 mb-8 pixel-card p-6 bg-gray-800/70">
+                        <p class="text-yellow-400 font-mono italic">「開頭句：同一個產業，不同公司會養出不同的人。」</p>
+                        <p>主角意識到，公司類型決定了能力「進化」的方向。他必須選擇一個最能發揮其<span class="font-bold">細節魔法師天賦</span>的入口。</p>
+                    </div>
+
+                    <h3 class="text-2xl font-bold text-white mb-4">解鎖互動：主角選擇哪一類公司作為入口？</h3>
+                    <p class="text-red-300 mb-4">（選定後，下一章的職缺 JD 將隨之變化，請謹慎選擇）</p>
+                    
+                    <div id="company-cards" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        ${cards}
+                    </div>
+
+                    <div id="q3-feedback" class="mt-8 p-4 text-center text-sm ${isUnlocked ? 'pixel-card bg-green-900/50 border-green-500' : 'hidden'}">
+                        ${isUnlocked ? '【本章結論】選定完成。我們將進入下一階段：職缺的殘酷真相。' : '請點擊上方的公司類型卡片以選定分岔點。'}
+                    </div>
+                </div>
+            `;
+            checkUnlock();
+        }
+
+        window.handleQ3 = function(companyId, stepId) {
+            selectedCompanyType = companyId;
+            completeInteraction(stepId, { selectedCompanyType: companyId }); // Save to state/storage
+            
+            // Re-render to show selection glow
+            renderChapter3();
+        }
+
+        function renderChapter4() {
+            const stepId = STEPS[state.currentStep].id;
+            const role = state.selectedRole || GAME_DATA.roles[0];
+            const isUnlocked = state.unlockConditions[stepId];
+            
+            // Use selected company type to retrieve data (defaulting if not found)
+            const companyId = selectedCompanyType || 'agency'; // Default to agency for a localization editor path
+            const companyType = GAME_DATA.companyTypes.find(c => c.id === companyId) || GAME_DATA.companyTypes[0];
+            
+            // Get JD/KSA data. Using 'default' as a placeholder for full data set.
+            const data = GAME_DATA.roleDataMapping[role.roleId] || GAME_DATA.roleDataMapping['default'];
+            
+            contentDisplay.innerHTML = `
+                <div class="story-section p-8">
+                    <h2 class="text-3xl font-extrabold text-white mb-6"><span class="text-purple-400">Chapter 4：</span>職缺（真相揭露）</h2>
+                    <div class="text-lg text-gray-300 space-y-4 mb-8 pixel-card p-6 bg-gray-800/70">
+                        <p class="text-yellow-400 font-mono italic">「開場句：職缺不是夢想清單，是公司對現實的要求。」</p>
+                        <p>主角根據在 <span class="font-bold text-yellow-400">${companyType.name}</span> 的選擇，看到了其目標職位 <span class="font-bold text-green-400">${role.tagline.replace('目標：', '')}</span> 的具體要求。</p>
+                    </div>
+
+                    <h3 class="text-2xl font-bold text-white mb-4">職缺描述 (Job Description - 精簡版)</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div class="pixel-card p-4 bg-red-900/30 border-red-500/50">
+                            <p class="text-lg font-semibold text-red-400 mb-2">【Responsibilities (責任)】</p>
+                            <ul class="list-disc pl-5 text-sm space-y-1">
+                                ${data.jdResponsibilities.map(r => `<li>${r}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="pixel-card p-4 bg-red-900/30 border-red-500/50">
+                            <p class="text-lg font-semibold text-red-400 mb-2">【Requirements (硬性要求)】</p>
+                            <ul class="list-disc pl-5 text-sm space-y-1">
+                                ${data.jdRequirements.map(r => `<li>${r}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-2xl font-bold text-white mb-4">KSA 拆解（Knowledge / Skills / Abilities）</h3>
+                    <div class="overflow-x-auto mb-8">
+                        <table class="w-full text-sm text-left text-gray-400 border-collapse">
+                            <thead class="text-xs uppercase bg-purple-600/50 text-white">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 border-r border-purple-400">K (知識)</th>
+                                    <th scope="col" class="px-6 py-3 border-r border-purple-400">S (技能)</th>
+                                    <th scope="col" class="px-6 py-3">A (能力)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="bg-gray-800 border-b border-gray-700">
+                                    <td class="px-6 py-4 border-r border-purple-400">${data.ksa.Knowledge.join('<br>')}</td>
+                                    <td class="px-6 py-4 border-r border-purple-400">${data.ksa.Skills.join('<br>')}</td>
+                                    <td class="px-6 py-4">${data.ksa.Abilities.join('<br>')}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pixel-card p-6 bg-yellow-900/50 border-yellow-500/50 mt-10">
+                        <p class="text-xl font-bold text-yellow-400 mb-3">【本章結論】</p>
+                        <p class="text-lg text-yellow-200">缺口不是抽象的，是可列清單的。<span class="font-bold">KSA表格</span>清楚展示了「他」與「目標」之間的距離。</p>
+                    </div>
+
+                    <h3 class="text-2xl font-bold text-white mt-10 mb-4">解鎖互動：點選最硬的一條要求</h3>
+                    <div id="unlock-q4" class="space-y-3">
+                        <label class="block p-4 pixel-card cursor-pointer bg-gray-700/50 hover:bg-gray-600/70 transition duration-150" onclick="handleQ4('language', '${stepId}')">
+                            <span class="text-lg">最硬要求：TOEIC 900+或同等英文能力。</span>
+                        </label>
+                        <label class="block p-4 pixel-card cursor-pointer bg-gray-700/50 hover:bg-gray-600/70 transition duration-150" onclick="handleQ4('cms', '${stepId}')">
+                            <span class="text-lg">最硬要求：熟悉內容管理系統(CMS)操作。</span>
+                        </label>
+                        <label class="block p-4 pixel-card cursor-pointer bg-gray-700/50 hover:bg-gray-600/70 transition duration-150" onclick="handleQ4('stress', '${stepId}')">
+                            <span class="text-lg">最硬要求：獨立問題解決與抗壓性 (A-Ability)。</span>
+                        </label>
+                    </div>
+                    
+                    <div id="q4-feedback" class="mt-6 p-4 text-center text-sm ${isUnlocked ? 'pixel-card bg-green-900/50 border-green-500' : 'hidden'}">
+                        ${isUnlocked ? '【主角的處理】主角將這些要求一一列為計畫的起點，將抽象的壓力轉化為可執行的任務。' : '請點擊一個選項。'}
+                    </div>
+                </div>
+            `;
+            checkUnlock();
+        }
+
+        window.handleQ4 = function(value, stepId) {
+            document.getElementById('q4-feedback').classList.remove('hidden');
+            completeInteraction(stepId);
+        }
+
+        function renderChapter5() {
+            const stepId = STEPS[state.currentStep].id;
+            const role = state.selectedRole || GAME_DATA.roles[0];
+            const isUnlocked = state.unlockConditions[stepId];
+            
+            const data = GAME_DATA.roleDataMapping[role.roleId] || GAME_DATA.roleDataMapping['default'];
+            
+            const gapTableRows = data.gapTable.map(row => `
+                <tr class="bg-gray-800 border-b border-gray-700 hover:bg-gray-700 transition duration-100">
+                    <td class="px-6 py-3 font-semibold text-red-300">${row.req}</td>
+                    <td class="px-6 py-3">${row.current}</td>
+                    <td class="px-6 py-3 text-yellow-300">${row.gap}</td>
+                    <td class="px-6 py-3 text-green-300">${row.method}</td>
+                </tr>
+            `).join('');
+
+            contentDisplay.innerHTML = `
+                <div class="story-section p-8">
+                    <h2 class="text-3xl font-extrabold text-white mb-6"><span class="text-purple-400">Chapter 5：</span>能力缺口與1–3年計畫（結局落地）</h2>
+                    <div class="text-lg text-gray-300 space-y-4 mb-8 pixel-card p-6 bg-gray-800/70">
+                        <p class="text-yellow-400 font-mono italic">「這是故事中最不浪漫的一章，但它決定了結局。」</p>
+                        <p>主角誠實地將自己的起點與職缺要求進行對照，得到了這張殘酷但清晰的<span class="font-bold">缺口對照表</span>。</p>
+                    </div>
+                    
+                    <h3 class="text-2xl font-bold text-white mb-4">缺口對照表</h3>
+                    <div class="overflow-x-auto mb-10 pixel-card">
+                        <table class="w-full text-sm text-left text-gray-400 border-collapse">
+                            <thead class="text-xs uppercase bg-purple-600/50 text-white">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">JD要求</th>
+                                    <th scope="col" class="px-6 py-3">我目前</th>
+                                    <th scope="col" class="px-6 py-3">缺口</th>
+                                    <th scope="col" class="px-6 py-3">補法 (行動)</th>
+                                </tr>
+                            </thead>
+                            <tbody>${gapTableRows}</tbody>
+                        </table>
+                    </div>
+                    
+                    <h3 class="text-2xl font-bold text-white mb-4">1–3 年 Roadmap (行動路線圖)</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                        <div class="pixel-card p-4 bg-green-900/30 border-green-500/50">
+                            <p class="text-lg font-semibold text-green-400 mb-2">Year 1：基礎構築</p>
+                            <ul class="list-disc pl-5 text-sm space-y-1">${data.roadmap.y1.map(r => `<li>${r}</li>`).join('')}</ul>
+                        </div>
+                        <div class="pixel-card p-4 bg-green-900/30 border-green-500/50">
+                            <p class="text-lg font-semibold text-green-400 mb-2">Year 2：實戰累積</p>
+                            <ul class="list-disc pl-5 text-sm space-y-1">${data.roadmap.y2.map(r => `<li>${r}</li>`).join('')}</ul>
+                        </div>
+                        <div class="pixel-card p-4 bg-green-900/30 border-green-500/50">
+                            <p class="text-lg font-semibold text-green-400 mb-2">Year 3：定位與投遞</p>
+                            <ul class="list-disc pl-5 text-sm space-y-1">${data.roadmap.y3.map(r => `<li>${r}</li>`).join('')}</ul>
+                        </div>
+                    </div>
+
+                    <div class="pixel-card p-6 bg-purple-900/50 border-purple-500/50 mt-10 text-center">
+                        <p class="text-xl font-bold text-purple-200 mb-3">【本章結語】</p>
+                        <p class="text-2xl font-extrabold text-white italic">當計畫被寫出來，結局就已經被決定。</p>
+                    </div>
+
+                    <h3 class="text-2xl font-bold text-white mt-10 mb-4">解鎖互動：生成計畫摘要卡</h3>
+                    <div class="text-center">
+                        <button id="btn-generate-card" class="pixel-button px-8 py-3 text-lg" onclick="handleQ5('${stepId}')" ${isUnlocked ? 'disabled' : ''}>
+                            <i class="fas fa-file-export mr-2"></i> 生成「${role.roleName}」的計畫摘要
+                        </button>
+                    </div>
+                    
+                    <div id="q5-card" class="mt-6 ${isUnlocked ? 'block' : 'hidden'}">
+                        <div class="pixel-card p-6 border-green-400 bg-black/70">
+                            <h4 class="text-xl font-bold text-green-400 mb-2">【摘要卡】${role.roleName} 的成長路徑</h4>
+                            <p class="text-sm text-gray-400 mb-3">目標：${role.tagline.replace('目標：', '')} | 起點：${role.strengths[0]}</p>
+                            <div class="space-y-1">
+                                <p class="text-yellow-300 font-semibold">缺口核心：${data.gapTable[0].gap}...</p>
+                                <p>Year 1 行動：${data.roadmap.y1[0]}</p>
+                                <p>Year 2 行動：${data.roadmap.y2[0]}</p>
+                                <p>Year 3 行動：${data.roadmap.y3[0]}</p>
+                            </div>
+                            <button class="pixel-button mt-4 px-4 py-1 text-xs" onclick="copyPlanText('${role.roleName}')"><i class="fas fa-copy mr-1"></i> 複製文字</button>
+                            <p id="copy-message" class="text-xs text-green-500 mt-2 hidden">計畫已複製！</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            checkUnlock();
+        }
+
+        window.handleQ5 = function(stepId) {
+            document.getElementById('q5-card').classList.remove('hidden');
+            document.getElementById('btn-generate-card').disabled = true;
+            completeInteraction(stepId);
+        }
+        
+        window.copyPlanText = function(roleName) {
+            const role = state.selectedRole || GAME_DATA.roles[0];
+            const data = GAME_DATA.roleDataMapping[role.roleId] || GAME_DATA.roleDataMapping['default'];
+            
+            const textToCopy = 
+`【${roleName} 的成長路徑 - 摘要】
+目標：${role.tagline.replace('目標：', '')}
+缺口核心：${data.gapTable[0].gap}
+---
+Year 1 (基礎)：${data.roadmap.y1.join('; ')}
+Year 2 (實戰)：${data.roadmap.y2.join('; ')}
+Year 3 (定位)：${data.roadmap.y3.join('; ')}
+---
+這是一個根據產業、公司、職缺分析回推的行動計畫。`;
+
+            // Use execCommand for broader compatibility in sandboxed environments
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                document.getElementById('copy-message').classList.remove('hidden');
+                setTimeout(() => document.getElementById('copy-message').classList.add('hidden'), 2000);
+            } catch (err) {
+                console.error('Could not copy text: ', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function renderEpilogue() {
+            btnBack.classList.remove('hidden');
+            btnNext.classList.add('hidden'); // No next step
+
+            contentDisplay.innerHTML = `
+                <div class="story-section min-h-[70vh] flex flex-col justify-center items-center text-center p-8">
+                    <p class="text-xl text-yellow-400 mb-6 font-mono">=== 尾聲：回到讀者 ===</p>
+                    <h2 class="text-4xl font-extrabold text-white mb-8 max-w-4xl">
+                        你剛剛看完的不是故事，是<span class="text-green-400">一條可回推的分析路徑</span>。
+                    </h2>
+                    
+                    <div class="text-lg text-gray-300 space-y-4 mb-10 max-w-xl">
+                        <p>透過產業 (世界觀)、公司 (分岔點)、職缺 (真相揭露)，我們為主角 <span class="font-bold">${state.selectedRole.roleName}</span> 搭建了一條「必然成功」的行動路線圖。</p>
+                        <p>這一切並非運氣，而是結構性分析的結果。</p>
+                    </div>
+                    
+                    <div class="pixel-card p-6 bg-red-900/50 border-red-500 max-w-lg mb-12">
+                        <p class="text-2xl font-bold text-red-300">現在，如果換成你，你會改寫哪一步？</p>
+                    </div>
+                    
+                    <div class="space-y-4 md:space-y-0 md:space-x-6">
+                        <button class="pixel-button px-8 py-3 text-lg" onclick="restartJourney()">
+                            <i class="fas fa-redo-alt mr-2"></i> 重新選角色，換一條路走
+                        </button>
+                        <button class="pixel-button px-8 py-3 text-lg bg-gray-600 border-gray-500 hover:bg-gray-500" onclick="showAppendixModal()">
+                            <i class="fas fa-chart-bar mr-2"></i> 查看我們的分析方法 (附錄頁)
+                        </button>
+                    </div>
+                </div>
+            `;
+            checkUnlock();
+        }
+        
+        window.showAppendixModal = function() {
+            // Simple modal to show appendix concept
+            const modal = document.getElementById('summary-modal');
+            modal.querySelector('h3').innerText = '附錄：分析方法論';
+            modal.querySelector('p').innerHTML = `
+                <div class="text-sm text-left space-y-4">
+                    <p>本報告遵循以下分析框架：</p>
+                    <ul class="list-disc pl-5">
+                        <li><strong>產業分析 (PEST/五力)：</strong> 鎖定利潤集中點 (Profit Pool) 與未來趨勢。</li>
+                        <li><strong>公司分析 (BMC/價值鏈)：</strong> 判斷不同公司類型的商業模式與人才需求差異。</li>
+                        <li><strong>職缺分析 (JD/KSA)：</strong> 將職缺要求拆解為具體可衡量的知識、技能與能力。</li>
+                        <li><strong>成長計畫 (Gap Analysis)：</strong> 以目標 JD 的 KSA 逆向回推 1-3 年的行動路徑。</li>
+                    </ul>
+                    <p class="text-yellow-400 italic font-bold">這確保了行動的每一項投入都是為了解決市場上真實存在的缺口。</p>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+
+        /**
+         * 主渲染函數：根據當前步驟渲染畫面
+         */
+        window.renderCurrentStep = function() {
+            renderHeader();
+            
+            const step = STEPS[state.currentStep];
+
+            // Show/Hide buttons based on step
+            btnBack.classList.toggle('hidden', state.currentStep === 0 || state.currentStep === 1);
+            btnRestart.classList.toggle('hidden', state.currentStep < 2);
+            
+            // Only allow back/next when auth is ready
+            btnBack.disabled = !window.authReady || state.currentStep === 0;
+            
+            // Render the specific chapter
+            switch (step.id) {
+                case 'landing': renderLanding(); break;
+                case 'chooseRole': renderChooseRole(); break;
+                case 'prologue': renderPrologue(); break;
+                case 'chapter1': renderChapter1(); break;
+                case 'chapter2': renderChapter2(); break;
+                case 'chapter3': renderChapter3(); break;
+                case 'chapter4': renderChapter4(); break;
+                case 'chapter5': renderChapter5(); break;
+                case 'epilogue': renderEpilogue(); break;
+                default: contentDisplay.innerHTML = '<p class="text-red-500">章節錯誤</p>'; break;
+            }
+
+            renderProgressBar();
+            checkUnlock(); // Ensure unlock status is checked on render
+        }
+        
+        // Ensure initial render happens after the DOM is fully loaded and auth has started
+        document.addEventListener('DOMContentLoaded', () => {
+             // If for some reason initApp was not called by Firebase onAuthStateChanged (e.g., config is missing), call it now
+             if (!window.authReady) {
+                 // Note: Firebase should call initApp via onAuthStateChanged or the fallback in initFirebase.
+                 // This is just a final failsafe, but the logic relies on the Firebase async process.
+             }
+        });
+
+    </script>
+</body>
+</html>
